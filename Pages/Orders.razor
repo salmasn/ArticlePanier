@@ -1,0 +1,678 @@
+﻿@page "/orders"
+@using GestionArticles.ViewModels
+@using GestionArticles.Models
+@inject OrderViewModel ViewModel
+@inject NavigationManager Navigation
+
+<PageTitle>Mes Commandes</PageTitle>
+
+<style>
+    * {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+        background: #0a0a0a;
+        color: #e8e8e8;
+    }
+
+    .main-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+
+    .hero-header {
+        background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
+        border: 1px solid #3a3a3a;
+        border-radius: 20px;
+        padding: 3rem;
+        margin-bottom: 3rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.08);
+    }
+
+        .hero-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #c0c0c0, transparent);
+        }
+
+    .hero-title {
+        font-size: 3rem;
+        font-weight: 200;
+        letter-spacing: -1px;
+        margin: 0;
+        background: linear-gradient(135deg, #e8e8e8 0%, #c0c0c0 50%, #a8a8a8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero-subtitle {
+        color: #a0a0a0;
+        font-weight: 300;
+        margin-top: 0.5rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .stat-card {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 16px;
+        padding: 2rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.05);
+    }
+
+        .stat-card:hover {
+            border-color: #b8b8b8;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(192, 192, 192, 0.15);
+        }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 300;
+        margin: 0;
+        letter-spacing: -1px;
+        background: linear-gradient(135deg, #e0e0e0 0%, #c0c0c0 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .stat-label {
+        color: #888;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-top: 0.5rem;
+    }
+
+    .btn-outline-futuristic {
+        background: transparent;
+        color: #c8c8c8;
+        border: 1px solid #4a4a4a;
+        border-radius: 12px;
+        padding: 0.75rem 2rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        transition: all 0.3s;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .btn-outline-futuristic:hover {
+            background: linear-gradient(135deg, #c8c8c8 0%, #b0b0b0 100%);
+            color: #0a0a0a;
+            border-color: #c8c8c8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(192, 192, 192, 0.2);
+        }
+
+    .order-card {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.05);
+    }
+
+        .order-card::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #c8c8c8 0%, #a0a0a0 100%);
+            transform: scaleY(0);
+            transition: transform 0.3s;
+            box-shadow: 0 0 10px rgba(192, 192, 192, 0.5);
+        }
+
+        .order-card:hover {
+            border-color: #b8b8b8;
+            box-shadow: 0 8px 25px rgba(192, 192, 192, 0.12);
+        }
+
+            .order-card:hover::after {
+                transform: scaleY(1);
+            }
+
+    .order-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1.5rem;
+    }
+
+    .order-numero {
+        font-size: 1.5rem;
+        font-weight: 300;
+        letter-spacing: 0.5px;
+        margin: 0 0 0.5rem 0;
+        color: #d8d8d8;
+    }
+
+    .order-date {
+        color: #888;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .status-attente {
+        background: linear-gradient(135deg, #6a6a6a 0%, #4a4a4a 100%);
+        color: #e8e8e8;
+    }
+
+    .status-confirmee {
+        background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%);
+        color: #0a0a0a;
+    }
+
+    .status-livree {
+        background: linear-gradient(135deg, #90c890 0%, #70a870 100%);
+        color: #0a0a0a;
+    }
+
+    .status-annulee {
+        background: linear-gradient(135deg, #c86060 0%, #a84040 100%);
+        color: #e8e8e8;
+    }
+
+    .order-items {
+        margin-bottom: 1.5rem;
+    }
+
+    .order-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #1a1a1a;
+        color: #a0a0a0;
+    }
+
+    .order-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1.5rem;
+        border-top: 1px solid #2a2a2a;
+    }
+
+    .order-total {
+        font-size: 2rem;
+        font-weight: 300;
+        letter-spacing: -1px;
+        background: linear-gradient(135deg, #e0e0e0 0%, #b8b8b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .btn-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid #4a4a4a;
+        background: transparent;
+        color: #c8c8c8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 1.2rem;
+    }
+
+        .btn-icon:hover {
+            background: linear-gradient(135deg, #c8c8c8 0%, #b0b0b0 100%);
+            color: #0a0a0a;
+            border-color: #c8c8c8;
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(192, 192, 192, 0.3);
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 6rem 2rem;
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.08);
+    }
+
+    .empty-icon {
+        font-size: 6rem;
+        margin-bottom: 2rem;
+        opacity: 0.4;
+        color: #888;
+    }
+
+    .empty-title {
+        font-size: 2rem;
+        font-weight: 300;
+        margin-bottom: 1rem;
+        color: #888;
+    }
+
+    .empty-text {
+        color: #666;
+        margin-bottom: 2rem;
+    }
+
+    .modal-futuristic {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        backdrop-filter: blur(10px);
+    }
+
+    .modal-content-futuristic {
+        background: linear-gradient(145deg, #1a1a1a 0%, #0a0a0a 100%);
+        border: 1px solid #3a3a3a;
+        border-radius: 20px;
+        max-width: 500px;
+        width: 90%;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(192, 192, 192, 0.15);
+    }
+
+    .modal-header-futuristic {
+        padding: 2rem;
+        border-bottom: 1px solid #2a2a2a;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-body-futuristic {
+        padding: 2rem;
+    }
+
+    .modal-footer-futuristic {
+        padding: 2rem;
+        border-top: 1px solid #2a2a2a;
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+    }
+
+    .btn-futuristic {
+        background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%);
+        color: #0a0a0a;
+        border: none;
+        border-radius: 12px;
+        padding: 0.75rem 2rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        transition: all 0.3s;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        box-shadow: 0 4px 15px rgba(192, 192, 192, 0.2);
+    }
+
+        .btn-futuristic:hover {
+            background: linear-gradient(135deg, #e8e8e8 0%, #c8c8c8 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(192, 192, 192, 0.3);
+        }
+
+    .alert-futuristic {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #3a3a3a;
+        border-left: 3px solid #b8b8b8;
+        border-radius: 12px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.1);
+    }
+
+        .alert-futuristic.error {
+            border-left-color: #ff4444;
+        }
+
+    .status-selector {
+        background: #0a0a0a;
+        border: 1px solid #3a3a3a;
+        border-radius: 10px;
+        padding: 0.5rem 1rem;
+        color: #e8e8e8;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+        .status-selector:focus {
+            outline: none;
+            border-color: #b8b8b8;
+            box-shadow: 0 0 0 3px rgba(192, 192, 192, 0.15);
+        }
+</style>
+
+<div class="main-container">
+    <!-- HERO HEADER -->
+    <div class="hero-header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 class="hero-title">MES COMMANDES</h1>
+                <p class="hero-subtitle">Historique & Suivi des commandes</p>
+            </div>
+            <a href="/articles" class="btn-outline-futuristic">
+                ← RETOUR
+            </a>
+        </div>
+    </div>
+
+    <!-- STATISTIQUES -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">@ViewModel.NombreTotalCommandes</div>
+            <div class="stat-label">Commandes Total</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">@ViewModel.NombreCommandesEnAttente</div>
+            <div class="stat-label">En Attente</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">@ViewModel.NombreCommandesConfirmees</div>
+            <div class="stat-label">Confirmées</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">@ViewModel.ChiffreAffairesTotal.ToString("N0")</div>
+            <div class="stat-label">CA Total MAD</div>
+        </div>
+    </div>
+
+    <!-- MESSAGES -->
+    @if (messageSucces != null)
+    {
+        <div class="alert-futuristic">
+            <span>✓ @messageSucces</span>
+            <button @onclick="@(() => messageSucces = null)" style="background: none; border: none; color: #888; cursor: pointer; font-size: 1.5rem;">×</button>
+        </div>
+    }
+
+    @if (messageErreur != null)
+    {
+        <div class="alert-futuristic error">
+            <span>✕ @messageErreur</span>
+            <button @onclick="@(() => messageErreur = null)" style="background: none; border: none; color: #888; cursor: pointer; font-size: 1.5rem;">×</button>
+        </div>
+    }
+
+    <!-- LISTE DES COMMANDES -->
+    @if (ViewModel.Orders.Any())
+    {
+        @foreach (var order in ViewModel.Orders)
+        {
+            <div class="order-card">
+                <div class="order-header">
+                    <div>
+                        <h3 class="order-numero">@order.NumeroCommande</h3>
+                        <div class="order-date">@order.DateCommande.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; align-items: center;">
+                        <span class="status-badge status-@order.Statut.ToLower().Replace(" ", "").Replace("é", "e")">
+                            @order.Statut
+                        </span>
+                        <button class="btn-icon" @onclick="() => AfficherDetails(order)" title="Détails">
+                            👁
+                        </button>
+                        <button class="btn-icon" @onclick="() => ConfirmerSuppression(order)" title="Supprimer">
+                            ×
+                        </button>
+                    </div>
+                </div>
+
+                <div class="order-items">
+                    <div style="color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 0.75rem;">
+                        Articles (@order.NombreArticles)
+                    </div>
+                    @foreach (var item in order.OrderItems.Take(3))
+                    {
+                        <div class="order-item">
+                            <span>@item.NomArticle</span>
+                            <span>@item.Quantite × @item.PrixUnitaire.ToString("N2") MAD</span>
+                        </div>
+                    }
+                    @if (order.OrderItems.Count > 3)
+                    {
+                        <div style="color: #666; font-size: 0.85rem; margin-top: 0.5rem;">
+                            + @(order.OrderItems.Count - 3) autre(s) article(s)
+                        </div>
+                    }
+                </div>
+
+                <div class="order-footer">
+                    <div class="order-total">@order.MontantTotal.ToString("N2") MAD</div>
+                    <select class="status-selector" value="@order.Statut" @onchange="@(e => ModifierStatut(order.Id, e.Value?.ToString() ?? ""))">
+                        <option value="En attente">En attente</option>
+                        <option value="Confirmée">Confirmée</option>
+                        <option value="Livrée">Livrée</option>
+                        <option value="Annulée">Annulée</option>
+                    </select>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon">📦</div>
+            <h2 class="empty-title">Aucune commande</h2>
+            <p class="empty-text">Vous n'avez pas encore passé de commande</p>
+            <a href="/articles" class="btn-futuristic" style="display: inline-block; text-decoration: none; width: auto; padding: 0.75rem 2rem;">
+                VOIR LES ARTICLES
+            </a>
+        </div>
+    }
+</div>
+
+<!-- MODAL DÉTAILS -->
+@if (afficherModalDetails && commandeSelectionnee != null)
+{
+    <div class="modal-futuristic">
+        <div class="modal-content-futuristic" style="max-width: 700px;">
+            <div class="modal-header-futuristic">
+                <div>
+                    <h3 style="margin: 0; font-weight: 300; letter-spacing: 1px;">DÉTAILS DE LA COMMANDE</h3>
+                    <p style="color: #888; font-size: 0.85rem; margin-top: 0.5rem;">@commandeSelectionnee.NumeroCommande</p>
+                </div>
+                <button @onclick="FermerDetails" style="background: none; border: none; color: #888; cursor: pointer; font-size: 2rem;">×</button>
+            </div>
+            <div class="modal-body-futuristic">
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <div style="color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;">Date</div>
+                            <div style="color: #d8d8d8;">@commandeSelectionnee.DateCommande.ToString("dd/MM/yyyy HH:mm")</div>
+                        </div>
+                        <div>
+                            <div style="color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;">Statut</div>
+                            <span class="status-badge status-@commandeSelectionnee.Statut.ToLower().Replace(" ", "").Replace("é", "e")">
+                                @commandeSelectionnee.Statut
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid #2a2a2a; padding-top: 1.5rem; margin-bottom: 1.5rem;">
+                    <h4 style="color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1rem;">Articles commandés</h4>
+                    @foreach (var item in commandeSelectionnee.OrderItems)
+                    {
+                        <div style="display: flex; justify-content: space-between; padding: 1rem; background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px; margin-bottom: 0.75rem;">
+                            <div>
+                                <div style="color: #d8d8d8; font-weight: 500; margin-bottom: 0.25rem;">@item.NomArticle</div>
+                                <div style="color: #888; font-size: 0.85rem;">@item.PrixUnitaire.ToString("N2") MAD × @item.Quantite</div>
+                            </div>
+                            <div style="color: #d8d8d8; font-size: 1.2rem; font-weight: 300;">
+                                @item.SousTotal.ToString("N2") MAD
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div style="background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%); color: #0a0a0a; padding: 1.5rem; border-radius: 12px;">
+                    <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 0.5rem;">Montant Total</div>
+                    <div style="font-size: 2rem; font-weight: 300; letter-spacing: -1px;">@commandeSelectionnee.MontantTotal.ToString("N2") MAD</div>
+                </div>
+            </div>
+            <div class="modal-footer-futuristic">
+                <button class="btn-outline-futuristic" @onclick="FermerDetails">
+                    FERMER
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- MODAL SUPPRESSION -->
+@if (afficherModalSuppression && commandeASupprimer != null)
+{
+    <div class="modal-futuristic">
+        <div class="modal-content-futuristic">
+            <div class="modal-header-futuristic">
+                <h3 style="margin: 0; font-weight: 300; letter-spacing: 1px;">CONFIRMER LA SUPPRESSION</h3>
+                <button @onclick="AnnulerSuppression" style="background: none; border: none; color: #888; cursor: pointer; font-size: 2rem;">×</button>
+            </div>
+            <div class="modal-body-futuristic">
+                <p style="color: #a0a0a0; margin-bottom: 1rem;">Êtes-vous sûr de vouloir supprimer la commande :</p>
+                <p style="font-size: 1.2rem; margin-bottom: 1.5rem; color: #d8d8d8;">@commandeASupprimer.NumeroCommande</p>
+                <div style="background: #0a0a0a; border: 1px solid #3a3a3a; padding: 1rem; border-radius: 8px; color: #888; font-size: 0.85rem;">
+                    ⚠ Cette action est irréversible
+                </div>
+            </div>
+            <div class="modal-footer-futuristic">
+                <button class="btn-outline-futuristic" @onclick="AnnulerSuppression">
+                    ANNULER
+                </button>
+                <button class="btn-futuristic" @onclick="SupprimerCommande">
+                    SUPPRIMER
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string? messageSucces;
+    private string? messageErreur;
+    private bool afficherModalDetails = false;
+    private bool afficherModalSuppression = false;
+    private Order? commandeSelectionnee;
+    private Order? commandeASupprimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.ChargerCommandesAsync();
+    }
+
+    private void AfficherDetails(Order order)
+    {
+        commandeSelectionnee = order;
+        afficherModalDetails = true;
+        StateHasChanged();
+    }
+
+    private void FermerDetails()
+    {
+        commandeSelectionnee = null;
+        afficherModalDetails = false;
+        StateHasChanged();
+    }
+
+    private async Task ModifierStatut(int orderId, string nouveauStatut)
+    {
+        var resultat = await ViewModel.ModifierStatutAsync(orderId, nouveauStatut);
+
+        if (resultat)
+        {
+            messageSucces = "Statut mis à jour avec succès";
+        }
+        else
+        {
+            messageErreur = "Erreur lors de la mise à jour du statut";
+        }
+
+        StateHasChanged();
+    }
+
+    private void ConfirmerSuppression(Order order)
+    {
+        commandeASupprimer = order;
+        afficherModalSuppression = true;
+        StateHasChanged();
+    }
+
+    private void AnnulerSuppression()
+    {
+        commandeASupprimer = null;
+        afficherModalSuppression = false;
+        StateHasChanged();
+    }
+
+    private async Task SupprimerCommande()
+    {
+        if (commandeASupprimer != null)
+        {
+            var resultat = await ViewModel.SupprimerCommandeAsync(commandeASupprimer.Id);
+
+            if (resultat)
+            {
+                messageSucces = "Commande supprimée avec succès";
+            }
+            else
+            {
+                messageErreur = "Erreur lors de la suppression";
+            }
+
+            afficherModalSuppression = false;
+            commandeASupprimer = null;
+            StateHasChanged();
+        }
+    }
+}

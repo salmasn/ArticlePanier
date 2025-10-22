@@ -1,0 +1,50 @@
+﻿@inherits LayoutComponentBase
+
+<div class="app-container">
+    <!-- HEADER -->
+    <header class="app-header">
+        <div class="header-content">
+            <div class="header-left">
+                <a href="/" class="app-logo">
+                    <span class="logo-icon">📦</span>
+                    <span class="logo-text">Gestion Articles</span>
+                </a>
+            </div>
+            
+            <nav class="header-nav">
+                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                    <span class="nav-icon">🏠</span>
+                    <span>Accueil</span>
+                </NavLink>
+                <NavLink class="nav-link" href="articles">
+                    <span class="nav-icon">📦</span>
+                    <span>Articles</span>
+                </NavLink>
+                <NavLink class="nav-link" href="articles">
+                    <span class="nav-icon">📊</span>
+                    <span>Statistiques</span>
+                </NavLink>
+            </nav>
+            
+            <div class="header-right">
+                <a href="https://docs.microsoft.com/aspnet/" target="_blank" class="link-about">
+                    À propos
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="app-main">
+        <div class="main-content">
+            @Body
+        </div>
+    </main>
+
+    <!-- FOOTER (optionnel) -->
+    <footer class="app-footer">
+        <div class="footer-content">
+            <p>&copy; 2025 Gestion Articles. Tous droits réservés.</p>
+        </div>
+    </footer>
+</div>

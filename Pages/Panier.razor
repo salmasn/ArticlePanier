@@ -1,0 +1,946 @@
+﻿@page "/panier"
+@using GestionArticles.ViewModels
+@using GestionArticles.Models
+@using System.Text.Json
+@inject PanierViewModel ViewModel
+@inject ArticleViewModel ArticleVM
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@inject OrderViewModel OrderVM
+
+<PageTitle>Mon Panier</PageTitle>
+
+<style>
+    * {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+        background: #0a0a0a;
+        color: #e8e8e8;
+    }
+
+    .main-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+
+    .hero-header {
+        background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
+        border: 1px solid #3a3a3a;
+        border-radius: 20px;
+        padding: 3rem;
+        margin-bottom: 3rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.08);
+    }
+
+        .hero-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #c0c0c0, transparent);
+        }
+
+    .hero-title {
+        font-size: 3rem;
+        font-weight: 200;
+        letter-spacing: -1px;
+        margin: 0;
+        background: linear-gradient(135deg, #e8e8e8 0%, #c0c0c0 50%, #a8a8a8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .hero-subtitle {
+        color: #a0a0a0;
+        font-weight: 300;
+        margin-top: 0.5rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+    }
+
+    .panier-grid {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .panier-item {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.05);
+    }
+
+        .panier-item::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #c8c8c8 0%, #a0a0a0 100%);
+            transform: scaleY(0);
+            transition: transform 0.3s;
+            box-shadow: 0 0 10px rgba(192, 192, 192, 0.5);
+        }
+
+        .panier-item:hover {
+            border-color: #b8b8b8;
+            box-shadow: 0 8px 25px rgba(192, 192, 192, 0.12);
+        }
+
+            .panier-item:hover::after {
+                transform: scaleY(1);
+            }
+
+    .item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1.5rem;
+    }
+
+    .item-name {
+        font-size: 1.5rem;
+        font-weight: 300;
+        letter-spacing: 0.5px;
+        margin: 0 0 0.5rem 0;
+        color: #d8d8d8;
+    }
+
+    .item-price {
+        font-size: 1rem;
+        color: #a0a0a0;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-size: 0.75rem;
+    }
+
+    .quantity-section {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .quantity-label {
+        color: #888;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        min-width: 80px;
+    }
+
+    .quantity-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .qty-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid #4a4a4a;
+        background: transparent;
+        color: #c8c8c8;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .qty-btn:hover {
+            background: linear-gradient(135deg, #c8c8c8 0%, #b0b0b0 100%);
+            color: #0a0a0a;
+            border-color: #c8c8c8;
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(192, 192, 192, 0.3);
+        }
+
+    .qty-input {
+        width: 60px;
+        height: 40px;
+        background: #0a0a0a;
+        border: 1px solid #3a3a3a;
+        border-radius: 8px;
+        color: #e8e8e8;
+        text-align: center;
+        font-size: 1rem;
+    }
+
+        .qty-input:focus {
+            outline: none;
+            border-color: #b8b8b8;
+            box-shadow: 0 0 0 3px rgba(192, 192, 192, 0.15);
+        }
+
+    .item-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1.5rem;
+        border-top: 1px solid #2a2a2a;
+    }
+
+    .item-total {
+        font-size: 2rem;
+        font-weight: 300;
+        letter-spacing: -1px;
+        background: linear-gradient(135deg, #e0e0e0 0%, #b8b8b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .btn-remove {
+        background: transparent;
+        border: 1px solid #4a4a4a;
+        color: #c8c8c8;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 1px;
+    }
+
+        .btn-remove:hover {
+            background: linear-gradient(135deg, #c8c8c8 0%, #b0b0b0 100%);
+            color: #0a0a0a;
+            border-color: #c8c8c8;
+            box-shadow: 0 4px 15px rgba(192, 192, 192, 0.2);
+        }
+
+    .summary-card {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 16px;
+        padding: 2rem;
+        position: sticky;
+        top: 2rem;
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.08);
+    }
+
+    .summary-title {
+        font-size: 1.25rem;
+        font-weight: 300;
+        letter-spacing: 1px;
+        margin: 0 0 2rem 0;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #2a2a2a;
+        text-transform: uppercase;
+        background: linear-gradient(90deg, #d0d0d0 0%, #a0a0a0 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        color: #a0a0a0;
+        font-size: 0.9rem;
+    }
+
+    .summary-total {
+        background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%);
+        color: #0a0a0a;
+        padding: 1.5rem;
+        border-radius: 12px;
+        margin: 2rem 0;
+        box-shadow: 0 4px 15px rgba(192, 192, 192, 0.25);
+    }
+
+    .summary-total-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-bottom: 0.5rem;
+    }
+
+    .summary-total-amount {
+        font-size: 2.5rem;
+        font-weight: 300;
+        letter-spacing: -1px;
+    }
+
+    .btn-futuristic {
+        width: 100%;
+        background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%);
+        color: #0a0a0a;
+        border: none;
+        border-radius: 12px;
+        padding: 1rem 2rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        transition: all 0.3s;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        box-shadow: 0 4px 15px rgba(192, 192, 192, 0.2);
+    }
+
+        .btn-futuristic:hover {
+            background: linear-gradient(135deg, #e8e8e8 0%, #c8c8c8 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(192, 192, 192, 0.3);
+        }
+
+        .btn-futuristic:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+    .btn-outline-futuristic {
+        background: transparent;
+        color: #c8c8c8;
+        border: 1px solid #4a4a4a;
+        border-radius: 12px;
+        padding: 0.75rem 2rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        transition: all 0.3s;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .btn-outline-futuristic:hover {
+            background: linear-gradient(135deg, #c8c8c8 0%, #b0b0b0 100%);
+            color: #0a0a0a;
+            border-color: #c8c8c8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(192, 192, 192, 0.2);
+        }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 300;
+        letter-spacing: 1px;
+        margin: 0;
+        color: #d8d8d8;
+    }
+
+    .alert-futuristic {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #3a3a3a;
+        border-left: 3px solid #b8b8b8;
+        border-radius: 12px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.1);
+    }
+
+        .alert-futuristic.error {
+            border-left-color: #ff4444;
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 6rem 2rem;
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.08);
+    }
+
+    .empty-icon {
+        font-size: 6rem;
+        margin-bottom: 2rem;
+        opacity: 0.4;
+        color: #888;
+    }
+
+    .empty-title {
+        font-size: 2rem;
+        font-weight: 300;
+        margin-bottom: 1rem;
+        color: #888;
+    }
+
+    .empty-text {
+        color: #666;
+        margin-bottom: 2rem;
+    }
+
+    .modal-futuristic {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        backdrop-filter: blur(10px);
+    }
+
+    .modal-content-futuristic {
+        background: linear-gradient(145deg, #1a1a1a 0%, #0a0a0a 100%);
+        border: 1px solid #3a3a3a;
+        border-radius: 20px;
+        max-width: 500px;
+        width: 90%;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(192, 192, 192, 0.15);
+    }
+
+    .modal-header-futuristic {
+        padding: 2rem;
+        border-bottom: 1px solid #2a2a2a;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-body-futuristic {
+        padding: 3rem 2rem;
+        text-align: center;
+    }
+
+    .modal-footer-futuristic {
+        padding: 2rem;
+        border-top: 1px solid #2a2a2a;
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+    }
+
+    .success-icon {
+        font-size: 5rem;
+        margin-bottom: 1.5rem;
+        background: linear-gradient(135deg, #d8d8d8 0%, #b8b8b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .loading-spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid #888;
+        border-top-color: #c8c8c8;
+        border-radius: 50%;
+        margin-right: 0.5rem;
+    }
+</style>
+
+<div class="main-container">
+    <!-- HERO HEADER -->
+    <div class="hero-header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 class="hero-title">MON PANIER</h1>
+                <p class="hero-subtitle">
+                    @if (ViewModel.NombreArticles > 0)
+                    {
+                        <span>@ViewModel.NombreArticles article(s) • @ViewModel.Total.ToString("N2") MAD</span>
+                    }
+                    else
+                    {
+                        <span>Panier vide</span>
+                    }
+                </p>
+            </div>
+            <a href="/articles" class="btn-outline-futuristic">
+                ← CONTINUER
+            </a>
+        </div>
+    </div>
+
+    <!-- MESSAGES -->
+    @if (messageSucces != null)
+    {
+        <div class="alert-futuristic">
+            <span>✓ @messageSucces</span>
+            <button @onclick="@(() => messageSucces = null)" style="background: none; border: none; color: #888; cursor: pointer; font-size: 1.5rem;">×</button>
+        </div>
+    }
+
+    @if (messageErreur != null)
+    {
+        <div class="alert-futuristic error">
+            <span>✕ @messageErreur</span>
+            <button @onclick="@(() => messageErreur = null)" style="background: none; border: none; color: #888; cursor: pointer; font-size: 1.5rem;">×</button>
+        </div>
+    }
+
+    @if (ViewModel.Items.Any())
+    {
+        <div class="panier-grid">
+            <!-- ARTICLES -->
+            <div>
+                <div class="section-header">
+                    <h2 class="section-title">MES ARTICLES</h2>
+                    <button class="btn-outline-futuristic" @onclick="ViderPanier">
+                        VIDER
+                    </button>
+                </div>
+                @* Item la lste des aticle de panier *@
+                @foreach (var item in ViewModel.Items)
+                {
+                    <div class="panier-item">
+                        <div class="item-header">
+                            <div>
+                                <h3 class="item-name">@item.Nom</h3>
+                                <div class="item-price">@item.Prix.ToString("N2") MAD / unité</div>
+                            </div>
+                        </div>
+
+                        <div class="quantity-section">
+                            <div class="quantity-label">Quantité</div>
+                            <div class="quantity-controls">
+                                @* en envoie l'aricle avec sa nouvelle qualtité calculé *@
+                                <button class="qty-btn" @onclick="() => ModifierQuantite(item.ArticleId, item.Quantite - 1)">
+                                    −
+                                </button>
+                                <input type="number"
+                                       class="qty-input"
+                                       value="@item.Quantite"
+                                       @onchange="@(e => ModifierQuantite(item.ArticleId, int.Parse(e.Value?.ToString() ?? "1")))"
+                                       min="1" />
+                                <button class="qty-btn" @onclick="() => ModifierQuantite(item.ArticleId, item.Quantite + 1)">
+                                    +
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="item-footer">
+                            <div class="item-total">@item.Total.ToString("N2") MAD</div>
+                            <button class="btn-remove" @onclick="() => SupprimerArticle(item.ArticleId)">
+                                × Retirer
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- RÉCAPITULATIF -->
+            <div>
+                <div class="summary-card">
+                    <h3 class="summary-title">Récapitulatif</h3>
+
+                    <div class="summary-row">
+                        <span>Articles</span>
+                        <strong style="color: #d8d8d8;">@ViewModel.NombreArticles</strong>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Sous-total</span>
+                        <strong style="color: #d8d8d8;">@ViewModel.Total.ToString("N2") MAD</strong>
+                    </div>
+
+                    <div class="summary-total">
+                        <div class="summary-total-label">Total à payer</div>
+                        <div class="summary-total-amount">@ViewModel.Total.ToString("N2") MAD</div>
+                    </div>
+
+                    <button class="btn-futuristic"
+                            @onclick="ValiderCommande"
+                            disabled="@estEnChargement">
+                        @if (estEnChargement)
+                        {
+                            <span class="loading-spinner"></span>
+                            <span>Traitement...</span>
+                        }
+                        else
+                        {
+                            <span>✓ VALIDER LA COMMANDE</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon">□</div>
+            <h2 class="empty-title">Votre panier est vide</h2>
+            <p class="empty-text">Ajoutez des articles depuis la liste</p>
+            <a href="/articles" class="btn-futuristic" style="display: inline-block; text-decoration: none; width: auto; padding: 0.75rem 2rem;">
+                VOIR LES ARTICLES
+            </a>
+        </div>
+    }
+</div>
+
+<!-- MODAL CONFIRMATION -->
+@if (afficherModalConfirmation)
+{
+    <div class="modal-futuristic">
+        <div class="modal-content-futuristic">
+            <div class="modal-header-futuristic">
+                <h3 style="margin: 0; font-weight: 300; letter-spacing: 1px; color: #d8d8d8;">COMMANDE VALIDÉE</h3>
+                <button @onclick="FermerModal" style="background: none; border: none; color: #888; cursor: pointer; font-size: 2rem;">×</button>
+            </div>
+            <div class="modal-body-futuristic">
+                <div class="success-icon">✓</div>
+                <h4 style="font-weight: 300; font-size: 1.5rem; margin-bottom: 1rem; color: #d8d8d8;">Merci pour votre commande</h4>
+                <p style="color: #a0a0a0; margin-bottom: 1rem;">Montant total</p>
+                <p style="font-size: 2rem; font-weight: 300; margin-bottom: 1rem; background: linear-gradient(135deg, #e0e0e0 0%, #b8b8b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">@totalCommande.ToString("N2") MAD</p>
+                <p style="color: #888; font-size: 0.85rem;">Les quantités en stock ont été mises à jour</p>
+            </div>
+            <div class="modal-footer-futuristic">
+                <button class="btn-futuristic" @onclick="RetournerAuxArticles" style="width: auto; padding: 0.75rem 2rem;">
+                    RETOUR AUX ARTICLES
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string? messageSucces;
+    private string? messageErreur;
+    private bool estEnChargement = false;
+    private bool afficherModalConfirmation = false;
+    private decimal totalCommande = 0;
+
+    // 🆕 Liste des logs pour affichage
+    private List<string> logsDebug = new();
+    private bool afficherLogs = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // On lit le panier sauvegardé dans le navigateur
+            await ChargerPanier();
+            // On charge la liste complète des articles disponibles.pour met à jour l’interface.
+            // remplit la liste des articles
+            await ArticleVM.ChargerArticlesAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task ChargerPanier()
+    {
+        try
+        {
+            var json = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "panier");
+            if (!string.IsNullOrEmpty(json))
+            {
+                var items = JsonSerializer.Deserialize<List<PanierItem>>(json);
+                if (items != null)
+                {
+                    ViewModel.ChargerDepuisJson(items);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur chargement panier: {ex.Message}");
+        }
+    }
+    // m-a-j du panier
+    private async Task SauvegarderPanier()
+    {
+        try
+        {
+            // OnAfterRender recupere la liste de panier depuis ViewModel
+            var items = ViewModel.ObtenirPourJson();
+            // serialisation: c# to jsn
+            var json = JsonSerializer.Serialize(items);
+            //enregister le panier
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "panier", json);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur sauvegarde panier: {ex.Message}");
+        }
+    }
+
+    private async Task ModifierQuantite(int articleId, int nouvelleQuantite)
+    {
+        ViewModel.ModifierQuantite(articleId, nouvelleQuantite);
+        await SauvegarderPanier();
+        StateHasChanged();
+    }
+
+    private async Task SupprimerArticle(int articleId)
+    {
+        ViewModel.SupprimerArticle(articleId);
+        await SauvegarderPanier();
+        messageSucces = "Article retiré du panier";
+        StateHasChanged();
+    }
+
+    private async Task ViderPanier()
+    {
+        ViewModel.Vider();
+        await SauvegarderPanier();
+        messageSucces = "Panier vidé avec succès";
+        StateHasChanged();
+    }
+
+    private void AjouterLog(string message)
+    {
+        logsDebug.Add($"[{DateTime.Now:HH:mm:ss}] {message}");
+        Console.WriteLine(message);
+    }
+
+    private async Task ValiderCommande()
+    {
+        // 🌀 Met l’interface en “chargement”.
+        estEnChargement = true;
+        // Vide les anciens messages ou logs d’erreurs.
+        messageErreur = null;
+        // Vide les anciens messages ou logs d’erreurs.
+        logsDebug.Clear();
+        // Affiche les logs de débogage à l’écran.
+        afficherLogs = true;
+        StateHasChanged();
+
+        try
+        {
+            AjouterLog("═══════════════════════════════════════════════════");
+            AjouterLog("🔵 DÉBUT DE LA VALIDATION DE COMMANDE");
+
+            // Vérification OrderVM
+            // Vérifie que le service de commande(OrderVM) existe
+            if (OrderVM == null)
+            {
+                AjouterLog("❌ ERREUR CRITIQUE: OrderVM est NULL !");
+                messageErreur = "Service de commande non disponible. Vérifiez Program.cs";
+                return;
+            }
+            //si oredre c'est pas null
+            AjouterLog("✅ OrderVM est disponible");
+
+            // Vérification du panier
+            AjouterLog($"📦 Nombre d'articles dans le panier: {ViewModel.Items.Count}");
+            AjouterLog($"💰 Total du panier: {ViewModel.Total:N2} MAD");
+
+            // Vérifie que le panier contient bien des articles.
+            if (ViewModel.Items.Count == 0)
+            {
+                AjouterLog("❌ Le panier est vide");
+                messageErreur = "Le panier est vide";
+                return;
+            }
+
+
+            // si le panier n'est pas vide '
+            foreach (var item in ViewModel.Items)
+            {
+                AjouterLog($"   - [{item.ArticleId}] {item.Nom}: {item.Quantite} × {item.Prix:N2} = {item.Total:N2} MAD");
+            }
+
+            bool toutReussi = true;
+            List<string> erreurs = new();
+
+            // Vérification et mise à jour des stocks
+            AjouterLog("🔄 Vérification des stocks...");
+
+            // si le pnier n'est pas vide on prend cahque elemnt du panier 
+
+            // on parcour les element du panier
+            foreach (var item in ViewModel.Items.ToList())
+            {
+                // OnAfterRender recupere l'article qui est le meme id d'article du panier pour qu'on verifie le stocke
+                var article = ArticleVM.Articles.FirstOrDefault(a => a.Id == item.ArticleId);
+
+                if (article == null)
+                {
+                    AjouterLog($"❌ Article '{item.Nom}' (ID: {item.ArticleId}) introuvable");
+                    erreurs.Add($"Article '{item.Nom}' introuvable");
+                    toutReussi = false;
+                    continue;
+                }
+
+                AjouterLog($"✅ Article trouvé: {article.Nom} - Stock: {article.Quantite}");
+
+                //si le stocke est insuffisant
+                if (article.Quantite < item.Quantite)
+                {
+                    AjouterLog($"❌ Stock insuffisant pour '{item.Nom}'");
+                    erreurs.Add($"Stock insuffisant pour '{item.Nom}' (disponible: {article.Quantite})");
+                    toutReussi = false;
+                    continue;
+                }
+
+                //on calcule nouvelle quantite de ce artcle dans le stocke et on fait m-a-j
+                int nouvelleQuantite = article.Quantite - item.Quantite;
+                AjouterLog($"🔄 Mise à jour du stock: {article.Quantite} → {nouvelleQuantite}");
+
+                bool resultat = await ArticleVM.MettreAJourQuantiteAsync(article.Id, nouvelleQuantite);
+
+                if (!resultat)
+                {
+                    AjouterLog($"❌ Échec de la mise à jour du stock pour '{item.Nom}'");
+                    erreurs.Add($"Erreur lors de la mise à jour de '{item.Nom}'");
+                    toutReussi = false;
+                }
+                else
+                {
+                    AjouterLog($"✅ Stock mis à jour avec succès");
+                }
+            }
+
+            if (toutReussi)
+            {
+                AjouterLog("🟢 Tous les stocks sont mis à jour");
+                AjouterLog("📝 Préparation de la commande...");
+
+                var panierItems = ViewModel.ObtenirPourJson();
+
+                AjouterLog($"📦 Nombre d'items à envoyer: {panierItems.Count}");
+
+                if (panierItems == null || panierItems.Count == 0)
+                {
+                    AjouterLog("❌ ERREUR: panierItems est vide !");
+                    messageErreur = "Le panier est vide";
+                    return;
+                }
+
+
+                //panier pas vide 
+                // Vérification des données
+                bool donneesValides = true;
+
+                //on fais verification de chaque item su panier : qualtite/prix pas ull
+                foreach (var item in panierItems)
+                {
+                    if (string.IsNullOrEmpty(item.Nom))
+                    {
+                        AjouterLog($"⚠️ Nom vide pour ArticleId {item.ArticleId}");
+                        donneesValides = false;
+                    }
+                    if (item.Prix <= 0)
+                    {
+                        AjouterLog($"⚠️ Prix invalide: {item.Prix}");
+                        donneesValides = false;
+                    }
+                    if (item.Quantite <= 0)
+                    {
+                        AjouterLog($"⚠️ Quantité invalide: {item.Quantite}");
+                        donneesValides = false;
+                    }
+                }
+
+                if (!donneesValides)
+                {
+                    messageErreur = "Données du panier invalides. Vérifiez les logs.";
+                    return;
+                }
+
+                // Création de la commande
+                AjouterLog("🚀 APPEL DE CreerCommandeDepuisPanierAsync()...");
+
+                bool commandeCreee = false;
+                try
+                {
+                    //on cree orere depuis panier 
+                    commandeCreee = await OrderVM.CreerCommandeDepuisPanierAsync(panierItems);
+                    AjouterLog($"📊 Résultat: {commandeCreee}");
+                }
+                catch (Exception exOrder)
+                {
+                    AjouterLog($"❌ EXCEPTION: {exOrder.GetType().Name}");
+                    AjouterLog($"   Message: {exOrder.Message}");
+
+                    if (exOrder.InnerException != null)
+                    {
+                        AjouterLog($"   InnerException: {exOrder.InnerException.Message}");
+
+                        if (exOrder.InnerException.InnerException != null)
+                        {
+                            AjouterLog($"   InnerException.InnerException: {exOrder.InnerException.InnerException.Message}");
+                        }
+                    }
+
+                    AjouterLog($"   StackTrace: {exOrder.StackTrace}");
+
+                    messageErreur = $"Erreur technique: {exOrder.Message}";
+                    return;
+                }
+
+                if (commandeCreee)
+                {
+                    AjouterLog("✅ COMMANDE CRÉÉE AVEC SUCCÈS !");
+
+                    totalCommande = ViewModel.Total;
+                    ViewModel.Vider();
+                    await SauvegarderPanier();
+
+                    afficherLogs = false; // Masquer les logs en cas de succès
+                    afficherModalConfirmation = true;
+                }
+                else
+                {
+                    AjouterLog("❌ ÉCHEC DE LA CRÉATION DE LA COMMANDE");
+                    messageErreur = "Erreur lors de la création de la commande";
+                }
+            }
+            else
+            {
+                AjouterLog($"❌ Erreurs de validation: {erreurs.Count}");
+                messageErreur = "Erreurs: " + string.Join(", ", erreurs);
+                await ChargerPanier();
+                await ArticleVM.ChargerArticlesAsync();
+            }
+
+            AjouterLog("═══════════════════════════════════════════════════");
+        }
+        catch (Exception ex)
+        {
+            AjouterLog($"❌ EXCEPTION NON GÉRÉE: {ex.GetType().Name}");
+            AjouterLog($"   Message: {ex.Message}");
+            AjouterLog($"   StackTrace: {ex.StackTrace}");
+
+            messageErreur = $"Erreur: {ex.Message}";
+        }
+        finally
+        {
+            estEnChargement = false;
+            StateHasChanged();
+        }
+    }
+
+    private void FermerModal()
+    {
+        afficherModalConfirmation = false;
+        StateHasChanged();
+    }
+
+    private void RetournerAuxArticles()
+    {
+        afficherModalConfirmation = false;
+        Navigation.NavigateTo("/articles");
+    }
+}

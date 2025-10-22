@@ -1,0 +1,863 @@
+﻿@page "/articles"
+@using GestionArticles.ViewModels
+@using GestionArticles.Models
+@using System.Text.Json
+@inject ArticleViewModel ViewModel
+@inject PanierViewModel PanierVM
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Gestion des Articles</PageTitle>
+
+<style>
+    * {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+        background: #0a0a0a;
+        color: #e8e8e8;
+    }
+
+    .main-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem;
+    }
+
+    .hero-header {
+        background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
+        border: 1px solid #3a3a3a;
+        border-radius: 20px;
+        padding: 3rem;
+        margin-bottom: 3rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.08);
+    }
+
+        .hero-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #c0c0c0, transparent);
+        }
+
+    .hero-title {
+        font-size: 3rem;
+        font-weight: 200;
+        letter-spacing: -1px;
+        margin: 0;
+        background: linear-gradient(135deg, #e8e8e8 0%, #c0c0c0 50%, #a8a8a8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        text-shadow: 0 0 30px rgba(192, 192, 192, 0.3);
+    }
+
+    .hero-subtitle {
+        color: #a0a0a0;
+        font-weight: 300;
+        margin-top: 0.5rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .stat-card {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 16px;
+        padding: 2rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.05);
+    }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #b8b8b8, transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .stat-card:hover {
+            border-color: #b8b8b8;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(192, 192, 192, 0.15);
+        }
+
+            .stat-card:hover::before {
+                opacity: 1;
+            }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 300;
+        margin: 0;
+        letter-spacing: -1px;
+        background: linear-gradient(135deg, #e0e0e0 0%, #c0c0c0 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .stat-label {
+        color: #888;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-top: 0.5rem;
+    }
+
+    .btn-futuristic {
+        background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%);
+        color: #0a0a0a;
+        border: none;
+        border-radius: 12px;
+        padding: 0.75rem 2rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        transition: all 0.3s;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        box-shadow: 0 4px 15px rgba(192, 192, 192, 0.2);
+    }
+
+        .btn-futuristic:hover {
+            background: linear-gradient(135deg, #e8e8e8 0%, #c8c8c8 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(192, 192, 192, 0.3);
+        }
+
+    .btn-outline-futuristic {
+        background: transparent;
+        color: #c8c8c8;
+        border: 1px solid #4a4a4a;
+        border-radius: 12px;
+        padding: 0.75rem 2rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        transition: all 0.3s;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+    }
+
+        .btn-outline-futuristic:hover {
+            background: linear-gradient(135deg, #c8c8c8 0%, #b0b0b0 100%);
+            color: #0a0a0a;
+            border-color: #c8c8c8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(192, 192, 192, 0.2);
+        }
+
+    .panier-badge {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        background: linear-gradient(135deg, #d8d8d8 0%, #b8b8b8 100%);
+        color: #0a0a0a;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        font-weight: 700;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.4);
+    }
+
+    .form-section {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 20px;
+        padding: 3rem;
+        margin-bottom: 3rem;
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.08);
+    }
+
+    .form-title {
+        font-size: 1.5rem;
+        font-weight: 300;
+        letter-spacing: 1px;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #2a2a2a;
+        background: linear-gradient(90deg, #d0d0d0 0%, #a0a0a0 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        display: block;
+        color: #a0a0a0;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control-futuristic {
+        width: 100%;
+        background: #0a0a0a;
+        border: 1px solid #3a3a3a;
+        border-radius: 10px;
+        padding: 0.875rem 1rem;
+        color: #e8e8e8;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+
+        .form-control-futuristic:focus {
+            outline: none;
+            border-color: #b8b8b8;
+            box-shadow: 0 0 0 3px rgba(192, 192, 192, 0.15);
+        }
+
+    .article-grid {
+        display: grid;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .article-card {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 16px;
+        padding: 2rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.05);
+    }
+
+        .article-card::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #c8c8c8 0%, #a0a0a0 100%);
+            transform: scaleY(0);
+            transition: transform 0.3s;
+            box-shadow: 0 0 10px rgba(192, 192, 192, 0.5);
+        }
+
+        .article-card:hover {
+            border-color: #b8b8b8;
+            transform: translateX(8px);
+            box-shadow: 0 8px 25px rgba(192, 192, 192, 0.12);
+        }
+
+            .article-card:hover::after {
+                transform: scaleY(1);
+            }
+
+    .article-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+
+    .article-name {
+        font-size: 1.5rem;
+        font-weight: 300;
+        margin: 0 0 0.5rem 0;
+        letter-spacing: 0.5px;
+        color: #d8d8d8;
+    }
+
+    .article-date {
+        color: #888;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .article-description {
+        color: #a0a0a0;
+        line-height: 1.6;
+        margin-bottom: 1.5rem;
+    }
+
+    .article-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1rem;
+        border-top: 1px solid #2a2a2a;
+    }
+
+    .article-price {
+        font-size: 2rem;
+        font-weight: 300;
+        letter-spacing: -1px;
+        background: linear-gradient(135deg, #e0e0e0 0%, #b8b8b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .article-stock {
+        background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%);
+        color: #0a0a0a;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.3);
+    }
+
+        .article-stock.low {
+            background: linear-gradient(135deg, #6a6a6a 0%, #4a4a4a 100%);
+            color: #d8d8d8;
+        }
+
+        .article-stock.out {
+            background: #1a1a1a;
+            color: #888;
+            border: 1px solid #3a3a3a;
+        }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .btn-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid #4a4a4a;
+        background: transparent;
+        color: #c8c8c8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 1.2rem;
+    }
+
+        .btn-icon:hover {
+            background: linear-gradient(135deg, #c8c8c8 0%, #b0b0b0 100%);
+            color: #0a0a0a;
+            border-color: #c8c8c8;
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(192, 192, 192, 0.3);
+        }
+
+        .btn-icon:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+            .btn-icon:disabled:hover {
+                background: transparent;
+                color: #c8c8c8;
+                transform: scale(1);
+            }
+
+    .alert-futuristic {
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #3a3a3a;
+        border-left: 3px solid #b8b8b8;
+        border-radius: 12px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(192, 192, 192, 0.1);
+    }
+
+        .alert-futuristic.error {
+            border-left-color: #ff4444;
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 6rem 2rem;
+        background: linear-gradient(145deg, #121212 0%, #0a0a0a 100%);
+        border: 1px solid #2a2a2a;
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(192, 192, 192, 0.08);
+    }
+
+    .empty-icon {
+        font-size: 6rem;
+        margin-bottom: 2rem;
+        opacity: 0.4;
+        color: #888;
+    }
+
+    .empty-title {
+        font-size: 2rem;
+        font-weight: 300;
+        margin-bottom: 1rem;
+        color: #888;
+    }
+
+    .empty-text {
+        color: #666;
+        margin-bottom: 2rem;
+    }
+
+    .modal-futuristic {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        backdrop-filter: blur(10px);
+    }
+
+    .modal-content-futuristic {
+        background: linear-gradient(145deg, #1a1a1a 0%, #0a0a0a 100%);
+        border: 1px solid #3a3a3a;
+        border-radius: 20px;
+        max-width: 500px;
+        width: 90%;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(192, 192, 192, 0.15);
+    }
+
+    .modal-header-futuristic {
+        padding: 2rem;
+        border-bottom: 1px solid #2a2a2a;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-body-futuristic {
+        padding: 2rem;
+    }
+
+    .modal-footer-futuristic {
+        padding: 2rem;
+        border-top: 1px solid #2a2a2a;
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+    }
+
+    .loading-spinner {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid #888;
+        border-top-color: #c8c8c8;
+        border-radius: 50%;
+    }
+</style>
+
+<div class="main-container">
+    <!-- HERO HEADER -->
+    <div class="hero-header">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 class="hero-title">GESTION DES ARTICLES</h1>
+                <p class="hero-subtitle">Inventaire & Stock Management</p>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <a href="/panier" class="btn-outline-futuristic" style="position: relative; text-decoration: none;">
+                    PANIER
+                    @if (nombreArticlesPanier > 0)
+                    {
+                        <span class="panier-badge">@nombreArticlesPanier</span>
+                    }
+                </a>
+                <button class="btn-futuristic" @onclick="AfficherFormulaireAjout">
+                    + NOUVEAU
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATISTIQUES -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">@ViewModel.Articles.Count</div>
+            <div class="stat-label">Articles Total</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">@ViewModel.Articles.Sum(a => a.Quantite)</div>
+            <div class="stat-label">Unités en Stock</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">@((ViewModel.Articles.Sum(a => a.Prix * a.Quantite)).ToString("N0"))</div>
+            <div class="stat-label">Valeur Totale MAD</div>
+        </div>
+    </div>
+
+    <!-- MESSAGES -->
+    @if (messageSucces != null)
+    {
+        <div class="alert-futuristic">
+            <span>✓ @messageSucces</span>
+            <button @onclick="@(() => messageSucces = null)" style="background: none; border: none; color: #888; cursor: pointer; font-size: 1.5rem;">×</button>
+        </div>
+    }
+
+    @if (messageErreur != null)
+    {
+        <div class="alert-futuristic error">
+            <span>✕ @messageErreur</span>
+            <button @onclick="@(() => messageErreur = null)" style="background: none; border: none; color: #888; cursor: pointer; font-size: 1.5rem;">×</button>
+        </div>
+    }
+
+    <!-- FORMULAIRE -->
+    @if (ViewModel.AfficherFormulaire)
+    {
+        <div class="form-section">
+            <h2 class="form-title">
+                @(ViewModel.EstEnModeEdition ? "MODIFIER L'ARTICLE" : "NOUVEL ARTICLE")
+            </h2>
+
+            <EditForm Model="@ViewModel.ArticleEnEdition" OnValidSubmit="@EnregistrerArticle">
+                <DataAnnotationsValidator />
+
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="form-label">Nom de l'article</label>
+                        <InputText class="form-control-futuristic" @bind-Value="ViewModel.ArticleEnEdition.Nom" placeholder="Ex: Laptop Dell XPS 15" />
+                        <ValidationMessage For="@(() => ViewModel.ArticleEnEdition.Nom)" style="color: #ff4444; font-size: 0.75rem; margin-top: 0.5rem;" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Prix (MAD)</label>
+                        <InputNumber class="form-control-futuristic" @bind-Value="ViewModel.ArticleEnEdition.Prix" />
+                        <ValidationMessage For="@(() => ViewModel.ArticleEnEdition.Prix)" style="color: #ff4444; font-size: 0.75rem; margin-top: 0.5rem;" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Quantité</label>
+                        <InputNumber class="form-control-futuristic" @bind-Value="ViewModel.ArticleEnEdition.Quantite" />
+                        <ValidationMessage For="@(() => ViewModel.ArticleEnEdition.Quantite)" style="color: #ff4444; font-size: 0.75rem; margin-top: 0.5rem;" />
+                    </div>
+
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="form-label">Description</label>
+                        <InputTextArea class="form-control-futuristic" rows="4" @bind-Value="ViewModel.ArticleEnEdition.Description" />
+                        <ValidationMessage For="@(() => ViewModel.ArticleEnEdition.Description)" style="color: #ff4444; font-size: 0.75rem; margin-top: 0.5rem;" />
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem;">
+                    <button type="submit" class="btn-futuristic" disabled="@estEnChargement">
+                        @if (estEnChargement)
+                        {
+                            <span class="loading-spinner"></span>
+                        }
+                        @(ViewModel.EstEnModeEdition ? "METTRE À JOUR" : "AJOUTER")
+                    </button>
+                    <button type="button" class="btn-outline-futuristic" @onclick="AnnulerEdition">
+                        ANNULER
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    }
+
+    <!-- LISTE DES ARTICLES -->
+    @if (ViewModel.Articles.Any())
+    {
+        <div class="article-grid">
+            @foreach (var article in ViewModel.Articles)
+            {
+                <div class="article-card">
+                    <div class="article-header">
+                        <div style="flex: 1;">
+                            <h3 class="article-name">@article.Nom</h3>
+                            <div class="article-date">Ajouté le @article.DateCreation.ToString("dd.MM.yyyy")</div>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn-icon" @onclick="() => AjouterAuPanier(article)" disabled="@(article.Quantite == 0)" title="Ajouter au panier">
+                                🛒
+                            </button>
+                            <button class="btn-icon" @onclick="() => ModifierArticle(article)" title="Modifier">
+                                ✏
+                            </button>
+                            <button class="btn-icon" @onclick="() => ConfirmerSuppression(article)" title="Supprimer">
+                                ×
+                            </button>
+                        </div>
+                    </div>
+
+                    <p class="article-description">@article.Description</p>
+
+                    <div class="article-footer">
+                        <div>
+                            <div class="article-price">@article.Prix.ToString("N2") MAD</div>
+                        </div>
+                        <div class="article-stock @(article.Quantite > 10 ? "" : article.Quantite > 0 ? "low" : "out")">
+                            @article.Quantite unités
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-icon">□</div>
+            <h2 class="empty-title">Aucun article disponible</h2>
+            <p class="empty-text">Commencez par ajouter votre premier article</p>
+            <button class="btn-futuristic" @onclick="AfficherFormulaireAjout">
+                + AJOUTER UN ARTICLE
+            </button>
+        </div>
+    }
+</div>
+
+<!-- MODAL SUPPRESSION -->
+@if (afficherModalSuppression)
+{
+    <div class="modal-futuristic">
+        <div class="modal-content-futuristic">
+            <div class="modal-header-futuristic">
+                <h3 style="margin: 0; font-weight: 300; letter-spacing: 1px;">CONFIRMER LA SUPPRESSION</h3>
+                <button @onclick="AnnulerSuppression" style="background: none; border: none; color: #888; cursor: pointer; font-size: 2rem;">×</button>
+            </div>
+            <div class="modal-body-futuristic">
+                <p style="color: #a0a0a0; margin-bottom: 1rem;">Êtes-vous sûr de vouloir supprimer l'article :</p>
+                <p style="font-size: 1.2rem; margin-bottom: 1.5rem; color: #d8d8d8;">@articleASupprimer?.Nom</p>
+                <div style="background: #0a0a0a; border: 1px solid #3a3a3a; padding: 1rem; border-radius: 8px; color: #888; font-size: 0.85rem;">
+                    ⚠ Cette action est irréversible
+                </div>
+            </div>
+            <div class="modal-footer-futuristic">
+                <button class="btn-outline-futuristic" @onclick="AnnulerSuppression">
+                    ANNULER
+                </button>
+                <button class="btn-futuristic" @onclick="SupprimerArticle">
+                    SUPPRIMER
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool estEnChargement = false;
+    private string? messageSucces;
+    private string? messageErreur;
+    private bool afficherModalSuppression = false;
+    private Article? articleASupprimer;
+    private int nombreArticlesPanier = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ChargerArticles();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ChargerCompteurPanier();
+            StateHasChanged();
+        }
+    }
+
+    private async Task ChargerCompteurPanier()
+    {
+        try
+        {
+            // lire le panier 
+            var json = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "panier");
+            if (!string.IsNullOrEmpty(json))
+            {
+
+                // Recharge le panier depuis localStorage json --> list c#
+                var items = JsonSerializer.Deserialize<List<PanierItem>>(json);
+                // Calcule le nombre total d’articles
+                //Quantite pour afficher le nmbre d'aricle totale c'est juste unique 
+                nombreArticlesPanier = items?.Sum(i => i.Quantite) ?? 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur compteur panier: {ex.Message}");
+        }
+    }
+
+    private async Task AjouterAuPanier(Article article)
+    {
+        try
+        {
+            // On demande à JavaScript de lire la clé "panier" dans le localStorage du navigateur.
+            // Si le panier existe → on récupère son contenu JSON.
+
+            // Si non → json sera null ou vide, donc on crée une nouvelle liste vide.
+            var json = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "panier");
+            List<PanierItem> items = new();
+
+            if (!string.IsNullOrEmpty(json))
+            {
+                //si panier existe  on fait deserialsation depuis json to list c#
+                items = JsonSerializer.Deserialize<List<PanierItem>>(json) ?? new();
+            }
+            //Si l’article existe déjà → on augmente la quantité.
+            var itemExistant = items.FirstOrDefault(i => i.ArticleId == article.Id);
+            if (itemExistant != null)
+            {
+                //incremente son quantité
+                itemExistant.Quantite++;
+            }
+ 
+            else
+            {
+                // on ajoute un nouvel élément dans la liste panier.
+                items.Add(new PanierItem
+                    {
+                        ArticleId = article.Id,
+                        Nom = article.Nom,
+                        Prix = article.Prix,
+                        Quantite = 1
+                    });
+            }
+
+            
+            //Le panier mis à jour est enregistré dans localStorage sous forme JSON.
+            // serializaion depuis c# to json
+            var nouveauJson = JsonSerializer.Serialize(items);
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "panier", nouveauJson);
+
+            //calcule le nombre total d’articles
+            await ChargerCompteurPanier();
+            messageSucces = $"{article.Nom} ajouté au panier";
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            messageErreur = $"Erreur: {ex.Message}";
+        }
+    }
+
+    private async Task ChargerArticles()
+    {
+        //appel au viewmodel pour fetcher les aticles
+        await ViewModel.ChargerArticlesAsync();
+        StateHasChanged();
+    }
+
+    private void AfficherFormulaireAjout()
+    {
+        //lors de l'affichage de formualire d'ajout un article vide se cree 
+        ViewModel.PreparerNouvelArticle();
+        messageSucces = null;
+        messageErreur = null;
+        StateHasChanged();
+    }
+
+    private void ModifierArticle(Article article)
+    {
+        ViewModel.PreparerEditionArticle(article);
+        messageSucces = null;
+        messageErreur = null;
+        StateHasChanged();
+    }
+    //est utiliser dans l'ajouet modif car on a meme forumule 
+    // et en defirencier entre les deux par EstEnModeEdition
+    private async Task EnregistrerArticle()
+    {
+        estEnChargement = true;
+        StateHasChanged();
+
+        bool resultat;
+
+        if (ViewModel.EstEnModeEdition)
+        {
+            resultat = await ViewModel.ModifierArticleAsync(ViewModel.ArticleEnEdition);
+            messageSucces = resultat ? "Article modifié avec succès" : null;
+        }
+        else
+        {
+            resultat = await ViewModel.AjouterArticleAsync(ViewModel.ArticleEnEdition);
+            messageSucces = resultat ? "Article ajouté avec succès" : null;
+        }
+
+        messageErreur = resultat ? null : "Une erreur est survenue";
+
+        if (resultat)
+        {
+            ViewModel.AnnulerEdition();
+        }
+
+        estEnChargement = false;
+        StateHasChanged();
+    }
+
+    private void AnnulerEdition()
+    {
+        ViewModel.AnnulerEdition();
+        messageSucces = null;
+        messageErreur = null;
+        StateHasChanged();
+    }
+
+    private void ConfirmerSuppression(Article article)
+    {
+        articleASupprimer = article;
+        afficherModalSuppression = true;
+        StateHasChanged();
+    }
+
+    private void AnnulerSuppression()
+    {
+        articleASupprimer = null;
+        afficherModalSuppression = false;
+        StateHasChanged();
+    }
+
+    private async Task SupprimerArticle()
+    {
+        if (articleASupprimer != null)
+        {
+            var resultat = await ViewModel.SupprimerArticleAsync(articleASupprimer.Id);
+            messageSucces = resultat ? "Article supprimé avec succès" : null;
+            messageErreur = resultat ? null : "Erreur lors de la suppression";
+
+            afficherModalSuppression = false;
+            articleASupprimer = null;
+            StateHasChanged();
+        }
+    }
+}
+
